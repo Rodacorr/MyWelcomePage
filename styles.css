@@ -2,478 +2,652 @@
     --background: #ffffff;
     --foreground: #333333;
     --card-background: #f8f9fa;
-    --card-border: #e9ecef;
-    --primary: #007bff;
-    --primary-hover: #0056b3;
-    --text-muted: #6c757d;
-    --success: #28a745;
+    --card-border: #dee2e6;
+    --primary: #0056b3;
+    --primary-hover: #004085;
+    --accent: #0056b3;
+    --text-muted: #5c636a;
+    --success: #198754;
+    --success-hover: #157347;
     --danger: #dc3545;
-    --emoji-selector-bg: #ffffff;
-    --emoji-selector-border: #e9ecef;
-    --emoji-selector-hover: #f8f9fa;
+    /* DIN lettering, the kind used on road signs, from fonts each system already has. */
+    --font-display: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
 }
 
-[data-theme="dark"] {
-    --background: #1a1a1a;
-    --foreground: #ffffff;
-    --card-background: #2d2d2d;
-    --card-border: #404040;
-    --primary: #0d6efd;
-    --primary-hover: #0b5ed7;
-    --text-muted: #adb5bd;
-    --success: #198754;
-    --danger: #dc3545;
-    --emoji-selector-bg: #2d2d2d;
-    --emoji-selector-border: #404040;
-    --emoji-selector-hover: #363636;
+/* Screen only: on paper, light text would be hard to read. */
+@media screen {
+    [data-theme="dark"] {
+        --background: #1a1a1a;
+        --foreground: #ffffff;
+        --card-background: #2d2d2d;
+        --card-border: #404040;
+        --primary: #0b5ed7;
+        --primary-hover: #0a53be;
+        --accent: #6ea8fe;
+        --text-muted: #adb5bd;
+        --danger: #ff6b78;
+    }
 }
 
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    transition: background-color 0.3s ease, 
-                color 0.3s ease, 
-                border-color 0.3s ease;
 }
 
 body {
     font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
     background-color: var(--background);
     color: var(--foreground);
-    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+html {
+    /* Keeps a button reached with Tab, and its outline, off the top edge and the floating buttons. */
+    scroll-padding: 16px 0 80px;
+}
+
+/* Motion: everything that moves is in this block, except the heart pop in script.js */
+@media screen and (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body,
+    .card,
+    .contact-section {
+        transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .button,
+    .round-button,
+    .emoji-toggle {
+        transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.15s ease;
+    }
+
+    @media (hover: hover) {
+        .button:hover,
+        .round-button:hover,
+        .emoji-toggle:hover {
+            transform: translateY(-2px);
+        }
+    }
+
+    .button:active,
+    .round-button:active,
+    .emoji-toggle:active {
+        transform: scale(0.97);
+    }
+
+    /* Plays once: script.js then removes "entering". "backwards" only covers the delays. */
+    .entering .avatar,
+    .entering h1,
+    .entering .subtitle,
+    .entering .intro,
+    .entering .hero-actions {
+        animation: slide-in 0.4s ease-out backwards;
+    }
+
+    .entering h1 { animation-delay: 0.06s; }
+    .entering .subtitle { animation-delay: 0.12s; }
+    .entering .intro { animation-delay: 0.18s; }
+    .entering .hero-actions { animation-delay: 0.24s; }
+
+    /* Cards rise as they scroll in. Other browsers simply show them. */
+    @supports (animation-timeline: view()) {
+        .card {
+            animation: rise-in linear;
+            /* 0px = the screen edge. The default is scroll-padding-bottom, which starts 80px too late. */
+            animation-timeline: view(0px);
+            animation-range: entry 0px entry 160px;
+        }
+    }
+
+    .emoji-panel {
+        animation: panel-in 0.15s ease-out;
+    }
+
+    .emoji-element {
+        animation: emoji-in 0.3s ease-in-out;
+    }
+
+    /* Visitors can add any number of emojis, so only the first 12 drift. */
+    .emoji-element:nth-child(-n + 12) {
+        animation: emoji-in 0.3s ease-in-out, drift-right 7s ease-in-out infinite alternate;
+    }
+
+    .emoji-element:nth-child(-n + 12):nth-child(even) {
+        animation-name: emoji-in, drift-left;
+        animation-duration: 0.3s, 9s;
+    }
+
+    /* Stops the drift only: an emoji added while paused still fades in. */
+    [data-motion="paused"] .emoji-element:nth-child(-n + 12) {
+        animation-play-state: running, paused;
+    }
+}
+
+@keyframes slide-in {
+    from { transform: translateX(-20px); }
+}
+
+@keyframes rise-in {
+    from { transform: translateY(20px); }
+}
+
+@keyframes panel-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes emoji-in {
+    from { opacity: 0; }
+}
+
+@keyframes drift-right {
+    to { transform: translate(6px, -8px); }
+}
+
+@keyframes drift-left {
+    to { transform: translate(-7px, 6px); }
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.icon {
+    width: 1.25em;
+    height: 1.25em;
+    flex: none;
+    fill: currentColor;
+}
+
+/* Layout */
 .container {
-    max-width: 1200px;
+    max-width: 1160px;
     margin: 0 auto;
-    padding: 16px;
+    padding: 0 20px;
     position: relative;
     z-index: 1;
 }
 
-/* Header Styles */
-.header {
-    text-align: center;
-    margin-bottom: 32px;
+section {
+    margin-bottom: 72px;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+h2 {
+    font-size: 32px;
+    margin-bottom: 24px;
+}
+
+/* Buttons */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid var(--text-muted);
+    border-radius: 6px;
+    background-color: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    background-color: var(--card-border);
+}
+
+.button-primary {
+    border-color: transparent;
+    background-color: var(--primary);
+    color: white;
+}
+
+.button-primary:hover {
+    background-color: var(--primary-hover);
+}
+
+.button-whatsapp {
+    border-color: transparent;
+    background-color: var(--success);
+    color: white;
+}
+
+.button-whatsapp:hover {
+    background-color: var(--success-hover);
+}
+
+/* Hero */
+.hero {
+    display: grid;
+    gap: 24px;
+    padding-top: 48px;
 }
 
 .avatar {
-    width: 128px;
-    height: 128px;
-    margin: 0 auto 16px;
+    width: 144px;
+    height: 144px;
     border-radius: 50%;
-    overflow: hidden;
 }
 
-.avatar-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+.hero h1 {
+    font-size: clamp(48px, 10vw, 88px);
+    line-height: 1;
 }
 
 .subtitle {
-    color: var(--text-muted);
-    font-size: 20px;
+    margin-top: 8px;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 26px;
 }
 
-.instruction {
+.intro {
     margin-top: 16px;
-    font-size: 14px;
-    color: var(--text-muted);
+    font-size: 18px;
+    text-wrap: pretty;
 }
 
-.presentation {
-    color: var(--foreground);
-    line-height: 1.8;
-    margin: 32px auto;
-    text-align: justify;
-    max-width: 800px;
-    padding: 0 16px;
-    font-size: 17.6px;
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
 }
 
-.presentation ul {
-    list-style: none;
-    padding-left: 0;
-    margin: 16px 0;
-    max-width: 800px;
-}
-
-.presentation li {
-    margin-bottom: 8px;
-    padding-left: 24px;
-    position: relative;
-    text-align: left;
-}
-
-.presentation li:before {
-    content: "•";
-    color: var(--primary);
+/* Theme and Motion Toggles */
+.page-controls {
     position: absolute;
-    left: 0;
-    font-size: 19.2px;
-}
-
-.presentation p {
-    margin-bottom: 19.2px;
-}
-
-.presentation strong {
-    color: var(--primary);
-    font-weight: 600;
-}
-
-/* Theme Toggle Styles */
-.theme-toggle {
-    position: fixed;
     top: 16px;
     right: 16px;
-    z-index: 1000;
-    background: var(--card-background);
-    border: 1px solid var(--card-border);
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+}
+
+.round-button {
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--card-background);
+    border: 1px solid var(--text-muted);
     border-radius: 50%;
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.theme-toggle:hover {
-    transform: scale(1.1);
-}
-
-.theme-toggle .light-icon,
-.theme-toggle .dark-icon {
-    font-size: 19.2px;
     color: var(--foreground);
-    transition: opacity 0.3s ease;
+    font-size: 16px;
+    cursor: pointer;
 }
 
-[data-theme="light"] .dark-icon,
-[data-theme="dark"] .light-icon {
+[data-theme="light"] .light-icon,
+[data-theme="dark"] .dark-icon,
+[data-motion="playing"] .play-icon,
+[data-motion="paused"] .pause-icon {
     display: none;
 }
 
-/* Emoji Selector Styles */
-.emoji-selector {
-    position: fixed;
-    bottom: 16px;
-    left: 16px;
-    z-index: 1000;
-    background: var(--emoji-selector-bg);
-    border: 1px solid var(--emoji-selector-border);
-    border-radius: 8px;
-    width: 300px;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.emoji-selector.collapsed {
-    width: 200px;
-}
-
-.emoji-selector.collapsed .emoji-selector-content {
-    display: none;
-}
-
-.emoji-selector-header {
-    padding: 12px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-    border-bottom: 1px solid var(--emoji-selector-border);
-}
-
-.emoji-selector-text {
-    font-size: 14.4px;
-    color: var(--foreground);
-}
-
-.emoji-toggle-btn {
-    background: none;
-    border: none;
-    color: var(--foreground);
-    cursor: pointer;
-    transition: transform 0.3s ease;
-}
-
-.emoji-selector.collapsed .emoji-toggle-btn {
-    transform: rotate(180deg);
-}
-
-.emoji-selector-content {
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.emoji-options {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 8px;
-}
-
-.emoji-option {
-    font-size: 24px;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: 4px;
-    transition: all 0.2s ease;
-    background: none;
-    border: none;
-    color: var(--foreground);
-}
-
-.emoji-option:hover {
-    background-color: var(--emoji-selector-hover);
-    transform: scale(1.1);
-}
-
-.emoji-option.selected {
-    background-color: var(--primary);
-    color: white;
-    transform: scale(1.05);
-}
-
-.add-emoji-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px;
-    background: var(--primary);
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-.add-emoji-btn:hover {
-    background: var(--primary-hover);
-    transform: translateY(-2px);
-}
-
-.emoji-element {
-    position: absolute;
-    font-size: 32px;
-    user-select: none;
-    opacity: 0.1;
-    transition: opacity 0.3s ease-in-out;
-    pointer-events: none;
-}
-
-/* Projects Grid */
-.projects-grid {
-    display: grid;
-    gap: 32px;
-    grid-template-columns: 1fr;
-}
-
-@media (min-width: 1024px) {
-    .projects-grid {
-        grid-template-columns: repeat(2, 1fr);
+/* Nothing moves, so there is nothing to pause. */
+@media (prefers-reduced-motion: reduce) {
+    .motion-toggle {
+        display: none;
     }
 }
 
-/* Card Styles */
+/* Project Cards */
+.featured-list,
+.projects-grid {
+    display: grid;
+    gap: 24px;
+}
+
+/* Holds the space until script.js adds the cards, so the sections below don't jump. */
+@media (scripting: enabled) {
+    .featured-list:empty {
+        min-height: 100vh;
+    }
+}
+
 .card {
-    background: var(--card-background);
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    background-color: var(--card-background);
     border: 1px solid var(--card-border);
-    border-radius: 8px;
-    overflow: hidden;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    padding: 24px;
+    border-radius: 12px;
+    padding: 12px;
 }
 
-.card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+@media (hover: hover) {
+    .card:hover {
+        border-color: var(--text-muted);
+    }
 }
 
-.card-header {
-    padding: 24px;
+.no-image {
+    grid-template-rows: auto 1fr;
 }
 
 .card-title {
+    padding: 16px 12px 0;
     font-size: 24px;
-    font-weight: 600;
-    margin-bottom: 8px;
-    color: var(--foreground);
-}
-
-.card-description {
-    color: var(--text-muted);
-    margin-bottom: 16px;
-}
-
-.card-content {
-    padding: 24px;
+    overflow-wrap: anywhere;
 }
 
 .project-image {
     width: 100%;
-    height: 192px;
-    object-fit: cover;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    /* The navy of the illustrations, seen only around images of another shape. */
+    background: radial-gradient(#1d3d7c, #0c1b3d);
     border-radius: 6px;
-    margin-bottom: 16px;
+    /* Shows the whole image and never enlarges a small one. */
+    object-fit: scale-down;
+}
+
+/* Without an image, the title becomes a road sign: a panel with an inner line. */
+.no-image .card-title {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    /* If it stretched to the row height, the fixed shape would widen it past the page. */
+    align-self: start;
+    padding: 24px;
+    background-color: var(--background);
+    border-radius: 6px;
+    outline: 2px solid var(--card-border);
+    outline-offset: -10px;
+}
+
+.featured-list .card-title {
+    font-size: 30px;
+}
+
+.featured-list .no-image .card-title {
+    padding: 32px;
+    background-color: var(--primary);
+    color: white;
+    outline-color: white;
+}
+
+.card-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 12px 12px;
+}
+
+.private-label,
+.project-credit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.featured-list .project-summary {
+    font-size: 20px;
+    line-height: 1.4;
+}
+
+.project-details {
+    color: var(--text-muted);
 }
 
 .technologies {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin: 16px 0;
+    gap: 6px;
+    list-style: none;
 }
 
 .technology-badge {
-    background: var(--primary);
-    color: white;
-    padding: 4px 12px;
+    padding: 2px 10px;
+    background-color: var(--background);
+    border: 1px solid var(--card-border);
     border-radius: 4px;
     font-size: 14px;
 }
 
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+}
+
 .project-links {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    margin: 16px 0;
 }
 
 .like-button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    background: var(--primary);
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
+    margin-left: auto;
 }
 
-.card-footer {
-    margin-top: 16px;
-    border-top: 1px solid var(--card-border);
-    padding-top: 16px;
+.like-button[aria-pressed="true"] .icon {
+    fill: var(--danger);
 }
 
-.comments-list {
-    margin: 16px 0;
-}
-
-.comment {
-    margin-bottom: 16px;
-}
-
-.comment-author {
-    font-weight: 600;
-    margin-bottom: 8px;
-}
-
-.separator {
-    margin: 16px 0;
-    border: none;
-    border-top: 1px solid var(--card-border);
-}
-
-.comment-form {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin: 16px 0;
-}
-
-.comment-form textarea {
-    width: 100%;
-    min-height: 80px;
-    padding: 8px;
-    border: 1px solid var(--card-border);
-    border-radius: 4px;
-    background: var(--background);
-    color: var(--foreground);
-    resize: vertical;
-}
-
-.comment-form button {
-    align-self: flex-end;
-    padding: 8px 16px;
-    background: var(--primary);
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
+/* About and Contact */
+.about-text {
+    display: grid;
+    gap: 16px;
+    max-width: 65ch;
+    font-size: 18px;
 }
 
 .contact-section {
-    text-align: center;
-    padding: 64px;
-    background: var(--card-background);
-    margin-top: 64px;
-}
-
-.contact-section h2 {
-    font-size: 24px;
-    margin-bottom: 24px;
+    position: relative;
+    z-index: 1;
+    /* The bottom space keeps the floating buttons off the last links. */
+    padding: 48px 0 112px;
+    background-color: var(--card-background);
+    border-top: 1px solid var(--card-border);
 }
 
 .social-links {
     display: flex;
-    justify-content: center;
-    gap: 16px;
-    margin-bottom: 32px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
 }
 
-.social-link {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 24px;
-    background: var(--primary);
-    color: white;
-    text-decoration: none;
-    border-radius: 4px;
-    transition: background-color 0.3s ease;
+/* Emoji Background and Selector */
+.emoji-container {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
 }
 
-.social-link i {
+.emoji-element {
+    position: absolute;
+    font-size: 32px;
+    /* Faint enough for text in front of an emoji to keep a 4.5:1 contrast. */
+    opacity: 0.15;
+    user-select: none;
+}
+
+.emoji-selector {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 3;
+}
+
+.emoji-toggle {
+    display: block;
+    width: 48px;
+    height: 48px;
+    background-color: var(--card-background);
+    border: 1px solid var(--text-muted);
+    border-radius: 50%;
+    color: var(--foreground);
     font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
 }
 
+.emoji-panel {
+    position: absolute;
+    bottom: 60px;
+    left: 0;
+    display: grid;
+    gap: 12px;
+    width: 288px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    padding: 16px;
+    background-color: var(--card-background);
+    border: 1px solid var(--text-muted);
+    border-radius: 12px;
+    font-size: 14px;
+}
+
+.emoji-panel[hidden] {
+    display: none;
+}
+
+.emoji-options {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+}
+
+.emoji-option {
+    height: 40px;
+    background: none;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    color: var(--foreground);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.emoji-option:hover {
+    background-color: var(--card-border);
+}
+
+.emoji-option[aria-pressed="true"] {
+    border-color: var(--accent);
+    background-color: var(--background);
+}
+
+/* WhatsApp Button */
 .whatsapp-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 16px 24px;
-    background: var(--success);
-    color: white;
-    text-decoration: none;
-    border-radius: 4px;
-    transition: background-color 0.3s ease;
-    margin: 0 auto;
-    max-width: 300px;
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 3;
+    height: 48px;
+    border-radius: 24px;
 }
 
-.whatsapp-text {
-    font-size: 16px;
-    font-weight: 500;
-}
-
-@media (min-width: 640px) {
-    .whatsapp-text {
-        font-size: 18px;
-    }
-    
+/* Icon only, until the side margin is wide enough for the text. */
+@media (max-width: 1479px) {
     .whatsapp-button {
-        padding: 16px 24px;
+        width: 48px;
+        padding: 0;
+        font-size: 20px;
     }
-} 
+
+    /* Hidden from view only, so the link keeps its accessible name. */
+    .whatsapp-text {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+}
+
+@media (min-width: 768px) {
+    .hero {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 36px;
+        padding-top: 88px;
+    }
+
+    .avatar {
+        width: 200px;
+        height: 200px;
+    }
+
+    .projects-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .split,
+    .featured-list .card {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 24px;
+    }
+
+    /* Lines the text up with the text inside the featured cards. */
+    .about-text,
+    .social-links {
+        padding-left: 12px;
+    }
+
+    .featured-list .card {
+        grid-template-rows: auto 1fr;
+    }
+
+    .featured-list .no-image {
+        grid-template-rows: auto;
+    }
+
+    .featured-list .project-image {
+        grid-row: 1 / 3;
+    }
+}
+
+@media (min-width: 1280px) {
+    /* Wide enough for one column of buttons to stay in the margin while scrolling. */
+    .page-controls {
+        position: fixed;
+        flex-direction: column;
+    }
+
+    .projects-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+@media print {
+    .page-controls,
+    .emoji-container,
+    .emoji-selector,
+    .whatsapp-button {
+        display: none;
+    }
+}
